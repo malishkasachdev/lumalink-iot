@@ -290,6 +290,73 @@
     .sim-slider-row label { font-family: 'Space Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); min-width: 105px; }
     .range-input { flex: 1; accent-color: var(--accent-blue); cursor: pointer; }
 
+    /* HIGH-CONTRAST ACCESSIBILITY MODE */
+    body.high-contrast {
+      background: #000000 !important;
+      color: #fde047 !important;
+    }
+    body.high-contrast header,
+    body.high-contrast .glass-card,
+    body.high-contrast .quad-tile,
+    body.high-contrast .scope-panel,
+    body.high-contrast .cockpit-deck,
+    body.high-contrast .physics-formula-card {
+      background: #0d0d0d !important;
+      border: 2px solid #00ffff !important;
+      box-shadow: none !important;
+      color: #ffffff !important;
+    }
+    body.high-contrast .card-label,
+    body.high-contrast .tile-head,
+    body.high-contrast .metric-unit,
+    body.high-contrast .brand-title p {
+      color: #fde047 !important;
+      font-weight: 800 !important;
+    }
+    body.high-contrast .tile-val,
+    body.high-contrast .metric-big {
+      color: #00ffff !important;
+      font-weight: 900 !important;
+    }
+    body.high-contrast .badge-chip,
+    body.high-contrast .formula-badge,
+    body.high-contrast .btn-tactile {
+      background: #000000 !important;
+      border: 2px solid #fde047 !important;
+      color: #fde047 !important;
+    }
+
+    /* DROP-OFF / NEGATIVE OBSTACLE ALERT BANNER */
+    .drop-alert-banner {
+      display: none;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: white; border-radius: 20px; padding: 16px 24px;
+      margin-bottom: 22px; font-weight: 700;
+      box-shadow: 0 10px 30px rgba(239, 68, 68, 0.45);
+      animation: alert-pulse 0.9s infinite alternate;
+      align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .drop-alert-banner.active { display: flex; }
+    @keyframes alert-pulse {
+      0% { transform: scale(0.99); opacity: 0.92; }
+      100% { transform: scale(1.01); opacity: 1; box-shadow: 0 16px 36px rgba(239, 68, 68, 0.65); }
+    }
+
+    /* INCIDENT AUDIT LOG */
+    .incident-log-box {
+      background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(2, 132, 199, 0.15);
+      border-radius: 18px; padding: 14px 18px; max-height: 130px; overflow-y: auto;
+      font-family: 'Space Mono', monospace; font-size: 0.73rem; display: flex; flex-direction: column; gap: 6px;
+    }
+    .incident-entry {
+      display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(0,0,0,0.04);
+    }
+    .incident-entry .time { color: var(--accent-blue); font-weight: 700; min-width: 70px; }
+    .incident-entry .tag { font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+    .incident-entry .tag.hazard { background: #fee2e2; color: #dc2626; }
+    .incident-entry .tag.caution { background: #fef3c7; color: #d97706; }
+    .incident-entry .tag.info { background: #e0f2fe; color: #0284c7; }
+
     .switch-box { display: flex; align-items: center; gap: 10px; font-family: 'Space Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
     .toggle-ui { position: relative; display: inline-block; width: 44px; height: 24px; }
     .toggle-ui input { opacity: 0; width: 0; height: 0; }
@@ -319,11 +386,33 @@
           <span id="connLabel">CANE CONNECTED</span>
         </div>
 
+        <button class="btn-tactile" id="voiceToggleBtn" onclick="toggleVoice()" title="Toggle Browser Speech Assistant [V]">
+          🗣️ <span id="voiceBtnLabel">Voice: ON</span>
+        </button>
+
+        <button class="btn-tactile" id="contrastToggleBtn" onclick="toggleHighContrast()" title="Toggle High Contrast Accessible Mode [C]">
+          🌗 Contrast
+        </button>
+
         <button class="btn-tactile" onclick="releasePort()" title="Reconnect / Release Port">
           <span>🔄</span> Sync Cane
         </button>
       </div>
     </header>
+
+    <!-- NEGATIVE OBSTACLE / DROP-OFF HAZARD BANNER -->
+    <div class="drop-alert-banner" id="dropAlertBanner">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <span style="font-size:2rem;">🕳️</span>
+        <div>
+          <div style="font-size:1.05rem;font-weight:800;letter-spacing:0.04em;">NEGATIVE OBSTACLE HAZARD: GROUND DROP-OFF / STEP DOWN!</div>
+          <div style="font-size:0.75rem;opacity:0.95;font-family:'Space Mono',monospace;">Downward IR Proximity lost ground reflection. Immediate curb or staircase drop-off ahead.</div>
+        </div>
+      </div>
+      <button class="btn-tactile" style="background:white;color:#dc2626;border:none;font-weight:800;" onclick="dismissDropAlert()">
+        ACKNOWLEDGE
+      </button>
+    </div>
 
     <!-- MAIN DASHBOARD -->
     <div class="dashboard-grid">
@@ -427,6 +516,26 @@
             <div class="tile-val" id="gasNum" style="font-size:1.35rem;">420 <span style="font-size:0.9rem;color:var(--text-muted);">PPM</span></div>
             <div class="tile-foot" id="gasFoot" style="color: #10b981;">🍃 CLEAN AIR (SAFE)</div>
           </div>
+
+          <!-- Tile 5: Acoustic Attenuation & Echo Confidence -->
+          <div class="quad-tile">
+            <div class="tile-head">
+              <span>ECHO CONFIDENCE</span>
+              <span>α(T,RH) ATTENUATION</span>
+            </div>
+            <div class="tile-val" id="echoConfNum" style="font-size:1.35rem; color:#0284c7;">95% <span style="font-size:0.85rem;color:var(--text-muted);">CLARITY</span></div>
+            <div class="tile-foot" id="attenFoot" style="color:#0284c7;font-size:0.7rem;">📊 LOSS: 24.2 dB (α: 1.3 dB/m)</div>
+          </div>
+
+          <!-- Tile 6: Kinetic Momentum & Impact Force -->
+          <div class="quad-tile">
+            <div class="tile-head">
+              <span>IMPACT FORCE</span>
+              <span>WORK-ENERGY THEOREM</span>
+            </div>
+            <div class="tile-val" id="impactForceNum" style="font-size:1.35rem; color:#10b981;">0.0 N <span style="font-size:0.8rem;color:var(--text-muted);">(0.0 J)</span></div>
+            <div class="tile-foot" id="impactFoot" style="color:#10b981;font-size:0.7rem;">🛡️ SAFE (NO IMPACT MOMENTUM)</div>
+          </div>
         </div>
 
         <!-- PHYSICS INTEGRATION: TEMPERATURE-COMPENSATED SPEED OF SOUND -->
@@ -503,10 +612,38 @@
 
       <div class="switch-box">
         <label class="toggle-ui">
+          <input type="checkbox" id="simDropToggle" disabled>
+          <span class="toggle-track"></span>
+        </label>
+        <span>SIM DROP-OFF 🕳️</span>
+      </div>
+
+      <div class="switch-box">
+        <label class="toggle-ui">
           <input type="checkbox" id="audioToggle" checked>
           <span class="toggle-track"></span>
         </label>
         <span>ACOUSTIC PINGS 🔊</span>
+      </div>
+    </div>
+
+    <!-- CAREGIVER INCIDENT AUDIT LOG & HOTKEYS BAR -->
+    <div class="scope-panel" style="margin-top: 24px;">
+      <div class="card-head" style="margin-bottom: 12px;">
+        <div class="card-label">
+          <span>📋</span> Caregiver Incident Audit Log & Accessibility Hotkeys
+        </div>
+        <div style="display:flex;gap:8px;">
+          <span class="badge-chip" style="font-size:0.68rem;">⌨️ [Space] Announce &bull; [H] Horn &bull; [L] Light &bull; [C] Contrast &bull; [V] Voice</span>
+          <button class="btn-tactile" style="padding:3px 10px;font-size:0.7rem;" onclick="clearIncidentLog()">Clear</button>
+        </div>
+      </div>
+      <div class="incident-log-box" id="incidentLogBox">
+        <div class="incident-entry">
+          <span class="time">BOOT</span>
+          <span class="tag info">SYSTEM</span>
+          <span>LUMINA Assistive Cane online. Native Web Speech TTS & Haptic Engine ready.</span>
+        </div>
       </div>
     </div>
 
@@ -516,6 +653,51 @@
     let audioCtx = null;
     let audioActive = true;
     let lastAlertTime = 0;
+    let ttsActive = true;
+    let lastSpokenGuidance = "";
+    let lastSpokenTime = 0;
+    let dropAcknowledged = false;
+
+    // Web Speech API - Native Browser Text-To-Speech (Zero downloads / Offline / Fast)
+    function speakGuidance(text, force = false) {
+      if (!ttsActive && !force) return;
+      if (!('speechSynthesis' in window)) return;
+      const now = Date.now();
+      // Don't repeat identical message within 4 seconds unless forced
+      if (!force && text === lastSpokenGuidance && (now - lastSpokenTime < 4000)) return;
+      lastSpokenGuidance = text;
+      lastSpokenTime = now;
+
+      try {
+        window.speechSynthesis.cancel(); // Stop overlapping speech
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.05;
+        utter.pitch = 1.0;
+        utter.lang = 'en-US';
+        window.speechSynthesis.speak(utter);
+      } catch (err) {}
+    }
+
+    function toggleVoice() {
+      ttsActive = !ttsActive;
+      const btn = document.getElementById('voiceBtnLabel');
+      if (btn) btn.textContent = ttsActive ? 'Voice: ON' : 'Voice: OFF';
+      speakGuidance(ttsActive ? "Voice guidance enabled" : "Voice guidance disabled", true);
+      addIncident('info', ttsActive ? "Caregiver Voice Assistant (TTS) activated" : "Caregiver Voice Assistant muted");
+    }
+
+    function toggleHighContrast() {
+      const isHc = document.body.classList.toggle('high-contrast');
+      speakGuidance(isHc ? "High contrast mode active" : "Standard visual mode active", true);
+      addIncident('info', isHc ? "Switched to high-contrast accessibility mode" : "Switched to standard theme");
+    }
+
+    // Companion Haptic Vibration (for mobile users/tablets)
+    function triggerHaptic(pattern = [80]) {
+      if ('vibrate' in navigator) {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
 
     function getAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -539,23 +721,27 @@
       } catch(e) {}
     }
 
-    // Canvas Radar
+    // Dynamic Acoustic Ripple Radar
     const radarCanvas = document.getElementById('radarCanvas');
     const rCtx = radarCanvas.getContext('2d');
     let sweepAngle = 0;
     let currentDistance = 45.0;
+    let currentThreat = 0;
+    let rippleDist = [0, 40, 80];
 
     function drawRadar() {
       const w = radarCanvas.width, h = radarCanvas.height;
       const cx = w / 2, cy = h / 2;
       rCtx.clearRect(0, 0, w, h);
 
+      // Acoustic Distance Rings
       [35, 75, 115].forEach((r, idx) => {
         rCtx.beginPath(); rCtx.arc(cx, cy, r, 0, Math.PI * 2);
         rCtx.strokeStyle = idx === 0 ? 'rgba(239, 68, 68, 0.4)' : idx === 1 ? 'rgba(245, 158, 11, 0.4)' : 'rgba(2, 132, 199, 0.25)';
         rCtx.lineWidth = 1; rCtx.setLineDash([4, 4]); rCtx.stroke(); rCtx.setLineDash([]);
       });
 
+      // Crosshairs
       rCtx.beginPath();
       rCtx.moveTo(cx, 10); rCtx.lineTo(cx, h - 10);
       rCtx.moveTo(10, cy); rCtx.lineTo(w - 10, cy);
@@ -563,32 +749,54 @@
       rCtx.lineWidth = 1;
       rCtx.stroke();
 
+      // Dynamic Acoustic Pulse Ripples (Concentric Waves)
+      rippleDist = rippleDist.map(r => (r + 1.2) % 115);
+      rippleDist.forEach(r => {
+        rCtx.beginPath();
+        rCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        const waveAlpha = Math.max(0, 1.0 - (r / 115.0));
+        rCtx.strokeStyle = `rgba(6, 182, 212, ${waveAlpha * 0.28})`;
+        rCtx.lineWidth = 1.5;
+        rCtx.stroke();
+      });
+
+      // Rotating Sonar Beam Sweep
       sweepAngle = (sweepAngle + 0.035) % (Math.PI * 2);
       rCtx.save();
       rCtx.translate(cx, cy);
       rCtx.rotate(sweepAngle);
       const grad = rCtx.createRadialGradient(0, 0, 0, 0, 0, 115);
-      grad.addColorStop(0, 'rgba(6, 182, 212, 0.4)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0.05)');
+      grad.addColorStop(0, 'rgba(6, 182, 212, 0.45)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
       rCtx.beginPath(); rCtx.moveTo(0, 0); rCtx.arc(0, 0, 115, 0, 0.5); rCtx.closePath();
       rCtx.fillStyle = grad; rCtx.fill();
       rCtx.restore();
 
+      // Transducer Center Origin
       rCtx.beginPath(); rCtx.arc(cx, cy, 6, 0, Math.PI * 2);
       rCtx.fillStyle = '#0284c7'; rCtx.fill();
 
+      // Echo Target Blip with Reflection Flash
       if (currentDistance < 80.0) {
         const radius = Math.min(115, Math.max(15, (currentDistance / 80.0) * 115));
-        rCtx.beginPath(); rCtx.arc(cx, cy - radius, 7, 0, Math.PI * 2);
+        const blipY = cy - radius;
+        rCtx.beginPath(); rCtx.arc(cx, blipY, 7, 0, Math.PI * 2);
         rCtx.fillStyle = currentDistance < 10 ? '#ef4444' : currentDistance < 25 ? '#f59e0b' : '#10b981';
         rCtx.shadowColor = rCtx.fillStyle; rCtx.shadowBlur = 14; rCtx.fill(); rCtx.shadowBlur = 0;
+
+        // Wave Reflection Ring
+        rCtx.beginPath();
+        rCtx.arc(cx, blipY, 12 + (Math.sin(Date.now() / 150) * 3), 0, Math.PI * 2);
+        rCtx.strokeStyle = rCtx.fillStyle;
+        rCtx.lineWidth = 1.2;
+        rCtx.stroke();
       }
 
       requestAnimationFrame(drawRadar);
     }
     drawRadar();
 
-    // Telemetry Chart
+    // Telemetry Rolling Chart
     const chartCanvas = document.getElementById('telemetryChart');
     const cCtx = chartCanvas.getContext('2d');
     let historyPoints = [];
@@ -660,10 +868,19 @@
     const gasCard = document.getElementById('gasCard');
     const soundSpeedBadge = document.getElementById('soundSpeedBadge');
 
+    // New Physics & Drop-off DOM elements
+    const echoConfNum = document.getElementById('echoConfNum');
+    const attenFoot = document.getElementById('attenFoot');
+    const impactForceNum = document.getElementById('impactForceNum');
+    const impactFoot = document.getElementById('impactFoot');
+    const dropAlertBanner = document.getElementById('dropAlertBanner');
+    const incidentLogBox = document.getElementById('incidentLogBox');
+
     const sunOrb = document.getElementById('sunOrb');
     const headlightStatusChip = document.getElementById('headlightStatusChip');
 
     const simModeToggle = document.getElementById('simModeToggle');
+    const simDropToggle = document.getElementById('simDropToggle');
     const simDistSlider = document.getElementById('simDistSlider');
     const simDistLabel = document.getElementById('simDistLabel');
     const audioToggle = document.getElementById('audioToggle');
@@ -671,9 +888,37 @@
 
     audioToggle.addEventListener('change', (e) => { audioActive = e.target.checked; });
 
+    // Incident Logger
+    function addIncident(type, msg) {
+      if (!incidentLogBox) return;
+      const d = new Date();
+      const timeStr = d.toTimeString().split(' ')[0];
+      const entry = document.createElement('div');
+      entry.className = 'incident-entry';
+      entry.innerHTML = `<span class="time">${timeStr}</span><span class="tag ${type}">${type.toUpperCase()}</span><span>${msg}</span>`;
+      incidentLogBox.insertBefore(entry, incidentLogBox.firstChild);
+      while (incidentLogBox.children.length > 40) {
+        incidentLogBox.removeChild(incidentLogBox.lastChild);
+      }
+    }
+
+    function clearIncidentLog() {
+      if (incidentLogBox) {
+        incidentLogBox.innerHTML = '<div class="incident-entry"><span class="time">RESET</span><span class="tag info">LOG</span><span>Incident log cleared by caregiver.</span></div>';
+      }
+    }
+
+    function dismissDropAlert() {
+      dropAcknowledged = true;
+      if (dropAlertBanner) dropAlertBanner.classList.remove('active');
+      speakGuidance("Drop-off alert acknowledged.", true);
+    }
+
     // Actions
     async function triggerHorn() {
       synthSound(880, 'sine', 0.25);
+      speakGuidance("Locator horn chime triggered", true);
+      addIncident('info', "Caregiver triggered locator horn on cane.");
       await fetch('/api/command', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: 'HORN' })
@@ -682,6 +927,8 @@
 
     async function toggleHeadlight() {
       synthSound(520, 'square', 0.05);
+      speakGuidance("Safety headlight beacon toggled", true);
+      addIncident('info', "Headlight safety beacon toggled.");
       await fetch('/api/command', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: 'HEADLIGHT_TOGGLE' })
@@ -693,6 +940,8 @@
       isHighSensitivity = !isHighSensitivity;
       navModeBtnLabel.textContent = `Assistance: ${isHighSensitivity ? 'HIGH SENSITIVITY' : 'STANDARD'}`;
       synthSound(isHighSensitivity ? 800 : 400, 'triangle', 0.1);
+      speakGuidance(isHighSensitivity ? "Switched to high sensitivity obstacle mode" : "Switched to standard mode", true);
+      addIncident('info', `Navigation mode: ${isHighSensitivity ? 'HIGH SENSITIVITY' : 'STANDARD'}`);
       await fetch('/api/command', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: isHighSensitivity ? 'MODE_AUTO' : 'MODE_MANUAL' })
@@ -702,13 +951,19 @@
     async function releasePort() {
       await fetch('/api/release_port', { method: 'POST' });
       connLabel.textContent = 'SYNCING CANE...';
+      addIncident('info', "Initiated serial port refresh and sync.");
     }
 
     // Simulation Handlers
     simModeToggle.addEventListener('change', (e) => {
       simDistSlider.disabled = !e.target.checked;
+      if (simDropToggle) simDropToggle.disabled = !e.target.checked;
+      addIncident('info', e.target.checked ? "Interactive simulation mode enabled" : "Returned to live sensor hardware mode");
       sendSim();
     });
+    if (simDropToggle) {
+      simDropToggle.addEventListener('change', () => { sendSim(); });
+    }
     simDistSlider.addEventListener('input', (e) => {
       simDistLabel.textContent = e.target.value + 'cm';
       sendSim();
@@ -716,11 +971,40 @@
     async function sendSim() {
       await fetch('/api/simulate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_simulated: simModeToggle.checked, dist: simDistSlider.value, temp: 26.5 })
+        body: JSON.stringify({
+          is_simulated: simModeToggle.checked,
+          dist: simDistSlider.value,
+          temp: 26.5,
+          dropHazard: simDropToggle ? simDropToggle.checked : false
+        })
       });
     }
 
+    // Accessible Keyboard Shortcuts (Hotkeys)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        // Spoken status report
+        const distStr = currentDistance >= 900 ? "Path clear ahead." : `Obstacle at ${currentDistance.toFixed(1)} centimeters.`;
+        const threatStr = currentThreat > 60 ? "Danger, collision risk high." : currentThreat > 25 ? "Caution nearby." : "Clear walking.";
+        speakGuidance(`${distStr} ${threatStr}`, true);
+      } else if (e.key === 'h' || e.key === 'H') {
+        triggerHorn();
+      } else if (e.key === 'l' || e.key === 'L') {
+        toggleHeadlight();
+      } else if (e.key === 'c' || e.key === 'C') {
+        toggleHighContrast();
+      } else if (e.key === 'v' || e.key === 'V') {
+        toggleVoice();
+      } else if (e.key === 'm' || e.key === 'M') {
+        toggleNavMode();
+      }
+    });
+
     // Telemetry Sync
+    let prevGuidance = "";
     function syncTelemetry(data) {
       if (data.history) historyPoints = data.history;
 
@@ -733,6 +1017,7 @@
       }
 
       currentDistance = data.dist;
+      currentThreat = data.threat;
       if (data.dist >= 900) {
         distNum.textContent = "> 80"; distUnit.textContent = "cm (Clear)";
       } else {
@@ -760,11 +1045,51 @@
         ttiFoot.textContent = '⚡ AMPLE REACTION TIME'; ttiFoot.style.color = '#0284c7';
       }
 
-      // Live Climate
+      // Live Climate & Speed of Sound
       dhtNum.innerHTML = `${data.temp.toFixed(1)}°C <span style="font-size:1rem;color:var(--text-muted);">${data.hum.toFixed(0)}%</span>`;
-
-      // Live Acoustic Physics Speed of Sound
       soundSpeedBadge.textContent = `${data.soundSpeed.toFixed(1)} m/s`;
+
+      // Physics: Acoustic Attenuation & Echo Confidence
+      if (echoConfNum && data.echoConf !== undefined) {
+        echoConfNum.innerHTML = `${data.echoConf}% <span style="font-size:0.85rem;color:var(--text-muted);">CLARITY</span>`;
+        if (data.echoConf > 80) echoConfNum.style.color = '#10b981';
+        else if (data.echoConf > 50) echoConfNum.style.color = '#f59e0b';
+        else echoConfNum.style.color = '#ef4444';
+      }
+      if (attenFoot && data.attLoss !== undefined) {
+        attenFoot.textContent = `📊 LOSS: ${data.attLoss.toFixed(1)} dB (α: ${(data.alpha || 1.3).toFixed(2)} dB/m)`;
+      }
+
+      // Physics: Kinetic Momentum & Impact Force
+      if (impactForceNum) {
+        let f = (data.impactF !== undefined) ? data.impactF : 0;
+        let j = (data.kineticJ !== undefined) ? data.kineticJ : 0;
+        if (f === 0 && data.vel > 1.5) {
+          const v_ms = data.vel / 100.0;
+          j = 0.5 * 65.0 * (v_ms * v_ms);
+          const effTTI = Math.max(0.15, data.tti || 1.0);
+          f = (65.0 * v_ms) / effTTI;
+        }
+        impactForceNum.innerHTML = `${f.toFixed(1)} N <span style="font-size:0.8rem;color:var(--text-muted);">(${j.toFixed(1)} J)</span>`;
+        if (f > 150) {
+          impactForceNum.style.color = '#ef4444';
+          impactFoot.textContent = '💥 SEVERE COLLISION FORCE!'; impactFoot.style.color = '#ef4444';
+        } else if (f > 40) {
+          impactForceNum.style.color = '#f59e0b';
+          impactFoot.textContent = '⚠️ MODERATE BUMP MOMENTUM'; impactFoot.style.color = '#f59e0b';
+        } else {
+          impactForceNum.style.color = '#10b981';
+          impactFoot.textContent = '🛡️ SAFE (NEGLIGIBLE MOMENTUM)'; impactFoot.style.color = '#10b981';
+        }
+      }
+
+      // Negative Obstacle / Drop-Off Alert Handling
+      if (data.dropHazard) {
+        if (!dropAcknowledged && dropAlertBanner) dropAlertBanner.classList.add('active');
+      } else {
+        dropAcknowledged = false;
+        if (dropAlertBanner) dropAlertBanner.classList.remove('active');
+      }
 
       // Gas Hazard Sensor
       gasNum.innerHTML = `${data.gas} <span style="font-size:0.85rem;color:var(--text-muted);">PPM</span>`;
@@ -776,15 +1101,48 @@
         gasCard.style.borderColor = 'var(--glass-border)'; gasCard.style.boxShadow = 'none';
       }
 
-      // Status Guidance & Audio
+      // Status Guidance, Spoken TTS & Audio
       const now = Date.now();
-      navActionChip.textContent = data.guidance === 'COLLISION_IMMINENT' ? 'DANGER STOP' : data.guidance === 'OBSTACLE_NEAR' ? 'CAUTION NEAR' : data.guidance === 'GAS_HAZARD' ? 'GAS ALERT' : 'CLEAR WALK';
+      navActionChip.textContent = data.guidance === 'COLLISION_IMMINENT' ? 'DANGER STOP' :
+                                  data.guidance === 'DROP_OFF_HAZARD' ? 'DROP HAZARD' :
+                                  data.guidance === 'OBSTACLE_NEAR' ? 'CAUTION NEAR' :
+                                  data.guidance === 'GAS_HAZARD' ? 'GAS ALERT' : 'CLEAR WALK';
+
+      // Log guidance transitions
+      if (data.guidance !== prevGuidance) {
+        if (data.guidance === 'COLLISION_IMMINENT') {
+          addIncident('hazard', `Collision risk imminent at ${data.dist.toFixed(1)}cm! Impact force: ${(data.impactF || 0).toFixed(0)}N`);
+          speakGuidance(`Warning: Collision imminent! Obstacle at ${Math.round(data.dist)} centimeters.`);
+          triggerHaptic([200, 100, 200, 100, 300]);
+        } else if (data.guidance === 'DROP_OFF_HAZARD') {
+          addIncident('hazard', "Ground drop-off / step-down hazard detected by IR sensor!");
+          speakGuidance("Danger: Ground drop-off or step down ahead! Step back.");
+          triggerHaptic([300, 150, 300]);
+        } else if (data.guidance === 'OBSTACLE_NEAR') {
+          addIncident('caution', `Obstacle approaching at ${data.dist.toFixed(1)}cm.`);
+          speakGuidance(`Caution: Obstacle ahead at ${Math.round(data.dist)} centimeters.`);
+          triggerHaptic([120, 80, 120]);
+        } else if (data.guidance === 'GAS_HAZARD') {
+          addIncident('hazard', `Toxic gas / fume spike detected: ${data.gas} PPM!`);
+          speakGuidance("Alert: Hazardous gas detected along walking path!");
+          triggerHaptic([250, 100, 250]);
+        } else if (prevGuidance !== "") {
+          addIncident('info', "Forward path clear and safe.");
+          speakGuidance("Path clear.");
+        }
+        prevGuidance = data.guidance;
+      }
 
       if (data.dist < 10.0) {
         statusHero.className = 'badge-status-hero danger'; statusHero.textContent = 'IMMINENT HAZARD - STOP!';
         userAssistLabel.textContent = 'VIBRATING: IMMEDIATE COLLISION RISK';
         acousticRing.classList.add('pulsing');
         if (now - lastAlertTime > 160) { synthSound(980, 'sawtooth', 0.08); lastAlertTime = now; }
+      } else if (data.dropHazard) {
+        statusHero.className = 'badge-status-hero danger'; statusHero.textContent = 'DROP-OFF HAZARD!';
+        userAssistLabel.textContent = 'CURB / STEP DOWN DETECTED';
+        acousticRing.classList.add('pulsing');
+        if (now - lastAlertTime > 200) { synthSound(1100, 'square', 0.1); lastAlertTime = now; }
       } else if (data.dist < 25.0) {
         statusHero.className = 'badge-status-hero caution'; statusHero.textContent = 'OBSTACLE AHEAD';
         userAssistLabel.textContent = 'CHIRPING: OBSTACLE WITHIN 25 CM';

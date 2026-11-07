@@ -20,10 +20,12 @@
 | Feature | Hardware Component | Function & Benefit |
 | :--- | :--- | :--- |
 | **Echo Obstacle Sensing** | HC-SR04 Ultrasonic Sonar | Detects obstacles in the forward path (2 cm – 400 cm range). |
+| **Negative Obstacle Drop-Off** | Downward IR Reflective Sensor | Detects sudden ground drop-offs (curbs, potholes, stairs down). |
 | **Microclimate Sensing** | DHT-11 Digital Sensor | Measures ambient temperature & relative humidity for dynamic sound velocity calibration. |
 | **Pedestrian Night Beacon**| LDR Light Sensor | Automates high-intensity safety LEDs when ambient illuminance drops below threshold. |
 | **Toxic Gas Hazard Shield**| HW-870 Gas/IR via CD4051 MUX | Scans for smoke, combustible gas leaks, or industrial fumes along ground level. |
 | **Acoustic Proximity Pulse**| Active 5V Buzzer | Modulates beep interval proportional to obstacle proximity for tactile audio feedback. |
+| **Spoken Voice Assistant** | Native Web Speech API (TTS) | Real-time voice announcements of obstacles and drop-offs (100% offline, zero downloads). |
 | **"Find My Cane" Locator** | Bidirectional Serial / Web | Allows a caregiver or user to trigger a continuous locator chime from the dashboard. |
 | **Visual Threat Bar** | 4-LED Guidance Array | Real-time status display: Cruise (Green), Alert (Yellow), Hazard (Red). |
 
@@ -32,24 +34,35 @@
 ## 🔬 Embedded Physics & Mathematical Models
 
 ### 1. Temperature-Compensated Speed of Sound
-Standard ultrasonic sensors assume a static speed of sound in air ($v = 340 \text{ m/s}$ at $15^\circ\text{C}$). However, ambient temperature heavily alters air density and acoustic velocity:
+Standard ultrasonic sensors assume a static speed of sound in air ($v = 340 \text{ m/s}$ at $15^\circ\text{C}$). However, ambient temperature alters air density and acoustic velocity:
 $$v(T) = 331.4 + 0.606 \times T \quad (\text{m/s})$$
 Where $T$ is the ambient temperature in degrees Celsius ($^\circ\text{C}$) measured directly by the **DHT-11**.
 The firmware dynamically adjusts the echo distance formula:
 $$d = \frac{\Delta t \times v(T)}{2 \times 10^4} \quad (\text{cm})$$
 *(where $\Delta t$ is the echo round-trip time in microseconds).*
 
-### 2. Kinematic Approach Speed ($\Delta v$)
+### 2. Acoustic Atmospheric Attenuation & Echo Confidence
+Ultrasound at 40 kHz attenuates in air through molecular relaxation and thermal dissipation. The attenuation coefficient $\alpha$ (in dB/m) is a function of temperature and relative humidity ($RH$):
+$$\alpha(T, RH) \approx 1.25 + 0.015 \times (T - 20) + \frac{0.8}{1 + \left(\frac{RH}{35}\right)^2} \quad (\text{dB/m})$$
+Total two-way propagation path loss combines spherical spreading and atmospheric absorption:
+$$L_{\text{loss}} = 20 \log_{10}(2d) + \alpha(T, RH) \times \left(\frac{2d}{100}\right) \quad (\text{dB})$$
+The system calculates a dynamic **Sensor Echo Confidence Score ($C_{\text{echo}}$)**:
+$$C_{\text{echo}} = \min\left(100, \, \max\left(10, \, 100 - (L_{\text{loss}} - 18) \times 1.7\right)\right) \%$$
+
+### 3. Kinematic Approach Speed ($\Delta v$) & Time-to-Impact (TTI)
 By tracking consecutive distance readings over discrete time windows:
 $$v_{\text{approach}} = -\frac{d_t - d_{t-1}}{\Delta t}$$
-A positive $v_{\text{approach}}$ indicates an obstacle or pedestrian closing in rapidly toward the user.
-
-### 3. Time-to-Impact (TTI)
 When approaching an obstacle ($v_{\text{approach}} > 0$):
 $$\text{TTI} = \frac{d_t}{v_{\text{approach}}} \quad (\text{seconds})$$
-If $\text{TTI} < 2.0\text{ s}$, the cane immediately triggers an emergency audible override and visual strobe.
+If $\text{TTI} < 2.0\text{ s}$, the cane triggers an emergency audible override and visual strobe.
 
-### 4. Non-Linear Threat Index
+### 4. Work-Energy Theorem & Collision Impact Force ($F_{\text{impact}}$)
+Assuming average pedestrian momentum mass $m \approx 65 \text{ kg}$:
+$$E_k = \frac{1}{2} m \left(\frac{v_{\text{approach}}}{100}\right)^2 \quad (\text{Joules})$$
+$$F_{\text{impact}} = \frac{m \cdot (v_{\text{approach}} / 100)}{\max(0.15, \, \text{TTI})} \quad (\text{Newtons})$$
+The dashboard classifies momentum severity into `Nominal Safe`, `Moderate Bump`, and `Severe Collision Risk`.
+
+### 5. Non-Linear Threat Index
 $$I_{\text{threat}} = \min\left(100, \, \max\left(0, \, \left(\frac{120 - d}{120}\right)^{1.35} \times 100\right)\right)$$
 
 ---
@@ -134,3 +147,4 @@ This automatically configures the Python virtual environment, establishes the hi
 
 ## 📄 License
 This project is open-source under the [MIT License](LICENSE).
+

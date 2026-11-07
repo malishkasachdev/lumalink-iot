@@ -50,6 +50,9 @@
 #define DIST_STOP_CM    10.0
 #define LDR_DARK_VAL    1500
 #define GAS_HAZARD_VAL  2800
+#define DROP_HAZARD_VAL 400
+
+const float PEDESTRIAN_MASS_KG = 65.0f; // Assumed pedestrian mass for kinetic calculations
 
 DHT dht(PIN_DHT, DHT11);
 
@@ -66,6 +69,12 @@ float timeToImpact = 99.9;    // seconds
 float ambientTemp = 25.4;     // °C
 float ambientHumidity = 52.0; // %
 float soundVelocity = 346.8;  // m/s
+float alphaAtten = 1.35;      // dB/m atmospheric attenuation
+float totalLossDb = 25.0;     // Total acoustic path loss (dB)
+int echoConfidence = 95;      // Echo return confidence (%)
+float kineticJoules = 0.0;    // Kinetic energy (Joules)
+float impactForceN = 0.0;     // Impact Force (Newtons)
+bool dropHazard = false;      // Ground drop-off / curb hazard
 
 unsigned long lastTelemetryTime = 0;
 unsigned long lastDHTTime = 0;
@@ -194,6 +203,29 @@ void loop() {
     }
     prevDist = dist;
 
+    // B2. Physics: Kinetic Energy & Impact Force Estimation
+    if (approachVelocity > 1.8f) {
+      float v_ms = approachVelocity / 100.0f; // m/s
+      kineticJoules = 0.5f * PEDESTRIAN_MASS_KG * v_ms * v_ms;
+      float effTTI = (timeToImpact > 0.1f) ? timeToImpact : 0.1f;
+      impactForceN = (PEDESTRIAN_MASS_KG * v_ms) / effTTI;
+    } else {
+      kineticJoules = 0.0f;
+      impactForceN = 0.0f;
+    }
+
+    // B3. Physics: Acoustic Atmospheric Attenuation & Echo Confidence
+    // Empirical 40kHz attenuation coefficient alpha(T, RH) in dB/m
+    alphaAtten = 1.25f + 0.015f * (ambientTemp - 20.0f) + (0.8f / (1.0f + pow(ambientHumidity / 35.0f, 2.0f)));
+    if (alphaAtten < 0.4f) alphaAtten = 0.4f;
+
+    float effectiveDist = (dist < 900.0f) ? dist : 120.0f;
+    float pathDistM = (2.0f * effectiveDist) / 100.0f;
+    float spreadLoss = 20.0f * log10(max(1.0f, 2.0f * effectiveDist));
+    float absLoss = alphaAtten * pathDistM;
+    totalLossDb = spreadLoss + absLoss;
+    echoConfidence = constrain((int)(100.0f - (totalLossDb - 18.0f) * 1.7f), 10, 100);
+
     // C. Collision Threat Level Index (0% to 100%)
     int threat = 0;
     if (dist >= 60.0) {
@@ -214,6 +246,11 @@ void loop() {
     int gasRaw = readMUXChannel(0);
     bool gasHazard = (gasRaw > GAS_HAZARD_VAL);
 
+    // E2. Negative Obstacle / Drop-off / Curb Detection (MUX Channel X1)
+    int dropRaw = readMUXChannel(1);
+    // When ground drops off (e.g. curb, stairs down, hole), IR reflection drops below threshold
+    dropHazard = (dropRaw < DROP_HAZARD_VAL && dropRaw > 20);
+
     // F. Acoustic Guidance & Warning Decisions
     String guidanceStatus = "CLEAR_PATH";
     bool buzzerPulse = false;
@@ -231,6 +268,18 @@ void loop() {
         buzzerToggle = !buzzerToggle;
         digitalWrite(PIN_BUZZER, buzzerToggle ? HIGH : LOW);
       }
+      buzzerPulse = true;
+
+    } else if (dropHazard) {
+      // NEGATIVE OBSTACLE: Drop-off / Step-down / Curb hazard ahead!
+      guidanceStatus = "DROP_OFF_HAZARD";
+      digitalWrite(PIN_LED_CRUISE, LOW);
+      digitalWrite(PIN_LED_WARN, (now / 120) % 2);
+      digitalWrite(PIN_LED_STOP, HIGH);
+
+      // Distinct rapid warning chirp for drop-off
+      if ((now / 100) % 2 == 0) digitalWrite(PIN_BUZZER, HIGH);
+      else digitalWrite(PIN_BUZZER, LOW);
       buzzerPulse = true;
 
     } else if (dist < DIST_WARN_CM) {
@@ -289,8 +338,15 @@ void loop() {
     Serial.print(",\"temp\":"); Serial.print(ambientTemp, 1);
     Serial.print(",\"hum\":"); Serial.print(ambientHumidity, 1);
     Serial.print(",\"soundSpeed\":"); Serial.print(soundVelocity, 1);
+    Serial.print(",\"alpha\":"); Serial.print(alphaAtten, 2);
+    Serial.print(",\"attLoss\":"); Serial.print(totalLossDb, 1);
+    Serial.print(",\"echoConf\":"); Serial.print(echoConfidence);
+    Serial.print(",\"kineticJ\":"); Serial.print(kineticJoules, 2);
+    Serial.print(",\"impactF\":"); Serial.print(impactForceN, 1);
     Serial.print(",\"gas\":"); Serial.print(gasRaw);
     Serial.print(",\"gasHazard\":"); Serial.print(gasHazard ? "true" : "false");
+    Serial.print(",\"dropRaw\":"); Serial.print(dropRaw);
+    Serial.print(",\"dropHazard\":"); Serial.print(dropHazard ? "true" : "false");
     Serial.print(",\"freeHeap\":"); Serial.print(freeHeap);
     Serial.print(",\"uptime\":"); Serial.print(uptimeSec);
     Serial.print(",\"cpuMhz\":"); Serial.print(cpuMhz);

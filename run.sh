@@ -42,3 +42,4 @@ open "http://localhost:5050"
 
 echo "Dashboard running with PID $SERVER_PID. Press CTRL+C to terminate."
 wait $SERVER_PID
+
