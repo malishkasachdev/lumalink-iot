@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUMINA-VISION // Smart Assistive Cane Caregiver Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass-panel: rgba(255, 255, 255, 0.65);
+      --glass-card: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.9);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-blue: #0284c7;
+      --accent-cyan: #06b6d4;
+      --accent-mint: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #ef4444;
+      --shadow-glass: 0 20px 45px -15px rgba(2, 132, 199, 0.12), 0 0 1px 1px rgba(255, 255, 255, 0.9) inset;
+      --shadow-hover: 0 25px 50px -10px rgba(2, 132, 199, 0.2);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      color: var(--text-main);
+      background: radial-gradient(circle at 10% 15%, #bae6fd 0%, transparent 45%),
+                  radial-gradient(circle at 85% 20%, #a7f3d0 0%, transparent 45%),
+                  radial-gradient(circle at 50% 80%, #fef08a 0%, transparent 50%),
+                  linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 45%, #fffbeb 100%);
+      background-attachment: fixed;
+      padding: 24px 20px 70px;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: 
+        linear-gradient(rgba(2, 132, 199, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(2, 132, 199, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* HEADER */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 32px; background: var(--glass-panel);
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border); border-radius: 28px;
+      box-shadow: var(--shadow-glass); margin-bottom: 24px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand-emblem {
+      width: 50px; height: 50px; border-radius: 18px;
+      background: linear-gradient(135deg, #38bdf8, #34d399, #facc15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; box-shadow: 0 10px 22px rgba(14, 165, 233, 0.35);
+      border: 2px solid #ffffff;
+    }
+
+    .brand-title h1 {
+      font-family: 'Outfit', sans-serif; font-size: 1.4rem; font-weight: 800;
+      background: linear-gradient(120deg, #0284c7, #059669);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .badge-accessibility {
+      font-family: 'Space Mono', monospace; font-size: 0.65rem;
+      background: rgba(16, 185, 129, 0.15); color: #047857;
+      padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 700;
+    }
+
+    .brand-title p {
+      font-family: 'Space Mono', monospace; font-size: 0.72rem;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .status-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 18px; background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--glass-border); border-radius: 999px;
+      font-family: 'Space Mono', monospace; font-size: 0.75rem; font-weight: 700;
+    }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #10b981; box-shadow: 0 0 12px #10b981; animation: pulse-dot 1.8s infinite;
+    }
+    @keyframes pulse-dot { 0%, 100% { transform: scale(0.9); opacity: 0.8; } 50% { transform: scale(1.3); opacity: 1; } }
+
+    .btn-tactile {
+      background: white; border: 1px solid var(--glass-border); padding: 9px 16px; border-radius: 14px;
+      font-size: 0.82rem; font-weight: 700; color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 7px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.03); transition: all 0.2s;
+    }
+    .btn-tactile:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(2, 132, 199, 0.15); }
+
+    /* DASHBOARD GRID */
+    .dashboard-grid {
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; margin-bottom: 24px;
+    }
+    @media (max-width: 1024px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+    .glass-card {
+      background: var(--glass-card); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border); border-radius: 30px;
+      padding: 26px; box-shadow: var(--shadow-glass); position: relative;
+    }
+
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .card-label {
+      font-family: 'Space Mono', monospace; font-size: 0.8rem;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted);
+      font-weight: 700; display: flex; align-items: center; gap: 8px;
+    }
+    .badge-chip {
+      font-family: 'Space Mono', monospace; font-size: 0.7rem;
+      background: rgba(2, 132, 199, 0.12); color: var(--accent-blue);
+      padding: 4px 12px; border-radius: 999px; font-weight: 700;
+      border: 1px solid rgba(2, 132, 199, 0.2);
+    }
+
+    /* 1. ACOUSTIC RADAR & CANE STAGE */
+    .radar-deck { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 680px) { .radar-deck { grid-template-columns: 1fr; } }
+
+    .radar-stage {
+      position: relative; height: 280px; border-radius: 24px;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.08) 0%, rgba(16, 185, 129, 0.05) 60%, transparent 100%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    #radarCanvas { width: 250px; height: 250px; }
+
+    .cane-stage {
+      position: relative; height: 280px; border-radius: 24px;
+      background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(255, 255, 255, 0.75);
+      padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .cane-wrapper { position: relative; width: 140px; height: 200px; display: flex; align-items: center; justify-content: center; }
+
+    .beacon-light-cones {
+      position: absolute; top: -35px; left: 10px; right: 10px; height: 90px;
+      background: linear-gradient(0deg, rgba(250, 204, 21, 0.45) 0%, transparent 100%);
+      clip-path: polygon(30% 100%, 0% 0%, 100% 0%, 70% 100%);
+      opacity: 0; transition: opacity 0.4s ease; filter: blur(5px); pointer-events: none;
+    }
+    .beacon-light-cones.on { opacity: 1; }
+
+    .smart-cane-body {
+      width: 14px; height: 160px; border-radius: 8px;
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 30%, #e2e8f0 100%);
+      border: 2px solid white; box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    }
+    .cane-handle {
+      position: absolute; top: -16px; left: -18px; width: 34px; height: 20px;
+      border: 5px solid #334155; border-bottom: none; border-radius: 14px 14px 0 0;
+    }
+    .cane-sonar-head {
+      position: absolute; top: 25px; width: 34px; height: 16px; border-radius: 6px;
+      background: #0f172a; border: 2px solid white; display: flex; justify-content: space-around; align-items: center; padding: 0 3px;
+    }
+    .sonar-eye { width: 8px; height: 8px; border-radius: 50%; background: #06b6d4; }
+    .cane-beacon-led {
+      position: absolute; top: 60px; width: 18px; height: 18px; border-radius: 50%;
+      background: #e2e8f0; border: 2px solid white; transition: all 0.3s;
+    }
+    .cane-beacon-led.active { background: #facc15; box-shadow: 0 0 18px #facc15; }
+
+    .acoustic-wave {
+      position: absolute; top: 12px; width: 48px; height: 48px; border-radius: 50%;
+      border: 2px solid #ef4444; opacity: 0; pointer-events: none;
+    }
+    .acoustic-wave.pulsing { animation: acoustic-pulse 0.8s infinite ease-out; }
+    @keyframes acoustic-pulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+
+    /* METRIC ROW */
+    .metric-strip {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-top: 18px; padding-top: 16px; border-top: 1px dashed rgba(0,0,0,0.08);
+    }
+    .metric-big {
+      font-family: 'Space Mono', monospace; font-size: 3rem; font-weight: 700; line-height: 1;
+      display: flex; align-items: baseline; gap: 6px;
+    }
+    .metric-unit { font-size: 1.1rem; color: var(--text-muted); font-weight: 600; }
+
+    .badge-status-hero {
+      padding: 9px 20px; border-radius: 16px; font-family: 'Space Mono', monospace; font-size: 0.85rem;
+      font-weight: 700; text-transform: uppercase; background: #dcfce7; color: #15803d; border: 1px solid #86efac;
+    }
+    .badge-status-hero.caution { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .badge-status-hero.danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; animation: shake-hero 0.4s infinite; }
+    @keyframes shake-hero { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+    /* RIGHT STACK: 4 SENSOR TILES */
+    .right-stack { display: flex; flex-direction: column; gap: 24px; }
+    .sensor-quad { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .quad-tile {
+      background: rgba(255, 255, 255, 0.65); border: 1px solid var(--glass-border);
+      border-radius: 22px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: all 0.25s ease;
+    }
+    .quad-tile:hover { background: rgba(255, 255, 255, 0.92); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+
+    .tile-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.72rem; font-family: 'Space Mono', monospace; color: var(--text-muted); font-weight: 700;
+    }
+    .tile-val { font-family: 'Space Mono', monospace; font-size: 1.6rem; font-weight: 700; margin: 8px 0; }
+    .tile-foot { font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+
+    .threat-bar-wrap { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .threat-bar-fill { height: 100%; width: 15%; background: #10b981; transition: all 0.3s ease; }
+
+    /* PHYSICS FORMULA CALLOUT CARD */
+    .physics-formula-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(224, 242, 254, 0.5));
+      border: 1px solid var(--glass-border); border-radius: 24px; padding: 18px 22px;
+      display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-glass);
+    }
+    .formula-meta h3 { font-size: 0.95rem; font-weight: 800; color: #0284c7; margin-bottom: 2px; }
+    .formula-meta p { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--text-muted); }
+    .formula-badge {
+      background: white; border: 1px solid #bae6fd; padding: 6px 14px; border-radius: 12px;
+      font-family: 'Space Mono', monospace; font-size: 0.85rem; font-weight: 700; color: #0369a1;
+    }
+
+    /* HORIZON ARC */
+    .sun-arc-box {
+      background: linear-gradient(90deg, #1e293b 0%, #38bdf8 50%, #fef08a 100%);
+      height: 48px; border-radius: 16px; position: relative;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; color: white; font-family: 'Space Mono', monospace; font-size: 0.7rem; font-weight: 700;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.25); border: 1px solid rgba(255, 255, 255, 0.4); overflow: hidden;
+    }
+    .sun-slider-orb {
+      position: absolute; width: 40px; height: 38px; border-radius: 12px;
+      background: white; border: 2px solid #0284c7; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      display: flex; align-items: center; justify-content: center; font-size: 18px; color: #0284c7;
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* OSCILLOSCOPE */
+    .scope-panel {
+      background: var(--glass-card); backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border); border-radius: 30px; padding: 24px;
+      box-shadow: var(--shadow-glass); margin-bottom: 24px;
+    }
+    #telemetryChart { width: 100%; height: 110px; display: block; }
+
+    /* CONTROLS */
+    .cockpit-deck {
+      background: var(--glass-card); backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border); border-radius: 30px; padding: 24px 28px;
+      box-shadow: var(--shadow-glass); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+    }
+
+    .interactive-btn-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn-action-primary {
+      background: linear-gradient(135deg, #0284c7, #06b6d4); color: white; border: none;
+      padding: 11px 22px; border-radius: 16px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3); transition: all 0.2s;
+    }
+    .btn-action-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(2, 132, 199, 0.4); }
+
+    .btn-action-amber {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #78350f; border: none;
+      padding: 11px 22px; border-radius: 16px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); transition: all 0.2s;
+    }
+    .btn-action-amber:hover { transform: translateY(-2px); }
+
+    .sim-slider-row { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 280px; }
+    .sim-slider-row label { font-family: 'Space Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); min-width: 105px; }
+    .range-input { flex: 1; accent-color: var(--accent-blue); cursor: pointer; }
+
+    .switch-box { display: flex; align-items: center; gap: 10px; font-family: 'Space Mono', monospace; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+    .toggle-ui { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .toggle-ui input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1; border-radius: 24px; transition: .3s; }
+    .toggle-track:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .3s; }
+    input:checked + .toggle-track { background-color: #10b981; }
+    input:checked + .toggle-track:before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- CAREGIVER PORTAL HEADER -->
+    <header>
+      <div class="brand">
+        <div class="brand-emblem">🦯</div>
+        <div class="brand-title">
+          <h1>LUMINA-VISION <span class="badge-accessibility">ASSISTIVE AI</span></h1>
+          <p>IoT Smart Cane // Real-Time Caregiver Safety Telemetry</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-pill">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="connLabel">CANE CONNECTED</span>
+        </div>
+
+        <button class="btn-tactile" onclick="releasePort()" title="Reconnect / Release Port">
+          <span>🔄</span> Sync Cane
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN DASHBOARD -->
+    <div class="dashboard-grid">
+
+      <!-- LEFT: ACOUSTIC RADAR & CANE STAGE -->
+      <div class="glass-card">
+        <div class="card-head">
+          <div class="card-label">
+            <span>📡</span> Forward Obstacle Sonar Field & Cane Status
+          </div>
+          <div class="badge-chip" id="navActionChip">SAFE WALKING</div>
+        </div>
+
+        <div class="radar-deck">
+          <!-- Canvas Radar -->
+          <div class="radar-stage">
+            <canvas id="radarCanvas" width="250" height="250"></canvas>
+          </div>
+
+          <!-- Smart Cane Wireframe Graphic -->
+          <div class="cane-stage">
+            <div class="cane-wrapper">
+              <!-- Night Beacon Light Cones -->
+              <div class="beacon-light-cones" id="headlightCones"></div>
+              <!-- Acoustic Vibration Echo Ring -->
+              <div class="acoustic-wave" id="acousticRing"></div>
+
+              <!-- Cane Body -->
+              <div class="smart-cane-body">
+                <div class="cane-handle"></div>
+                <div class="cane-sonar-head">
+                  <div class="sonar-eye"></div>
+                  <div class="sonar-eye"></div>
+                </div>
+                <div class="cane-beacon-led" id="beaconLed"></div>
+                <div style="font-size:12px;margin-bottom:4px;">⚪</div>
+              </div>
+            </div>
+            <div style="font-family:'Space Mono';font-size:0.72rem;margin-top:10px;color:var(--text-muted);" id="userAssistLabel">
+              GUIDANCE: CLEAR PATH AHEAD
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry Numbers -->
+        <div class="metric-strip">
+          <div>
+            <div class="card-label" style="margin-bottom: 4px;">Forward Obstacle Clearance</div>
+            <div class="metric-big">
+              <span id="distNum">--</span>
+              <span class="metric-unit" id="distUnit">cm</span>
+            </div>
+          </div>
+          <div class="badge-status-hero" id="statusHero">CLEAR PATH</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: 4 CAREGIVER TELEMETRY TILES + PHYSICS CARD -->
+      <div class="right-stack">
+
+        <div class="sensor-quad">
+          <!-- Tile 1: Collision Threat Level -->
+          <div class="quad-tile">
+            <div class="tile-head">
+              <span>COLLISION THREAT</span>
+              <span>PROXIMITY RISK</span>
+            </div>
+            <div class="tile-val" id="threatNum" style="color: #10b981;">0%</div>
+            <div class="threat-bar-wrap">
+              <div class="threat-bar-fill" id="threatBar"></div>
+            </div>
+            <div class="tile-foot" id="threatFoot" style="margin-top: 6px; color: #10b981;">🟢 NOMINAL SAFE</div>
+          </div>
+
+          <!-- Tile 2: Time-To-Impact (TTI) -->
+          <div class="quad-tile">
+            <div class="tile-head">
+              <span>REACTION TIME</span>
+              <span>TIME-TO-IMPACT</span>
+            </div>
+            <div class="tile-val" id="ttiNum">CLEAR</div>
+            <div class="tile-foot" id="ttiFoot" style="color: #0284c7;">⚡ AMPLE STOPPING MARGIN</div>
+          </div>
+
+          <!-- Tile 3: DHT-11 Environmental Capsule -->
+          <div class="quad-tile">
+            <div class="tile-head">
+              <span>AMBIENT CLIMATE</span>
+              <span>DHT-11 GPIO 19</span>
+            </div>
+            <div class="tile-val" id="dhtNum" style="font-size:1.35rem;">25.4°C <span style="font-size:1rem;color:var(--text-muted);">52%</span></div>
+            <div class="tile-foot" style="color: #059669;">🌡️ COMFORTABLE GAIT</div>
+          </div>
+
+          <!-- Tile 4: Gas & Air Quality Shield -->
+          <div class="quad-tile" id="gasCard">
+            <div class="tile-head">
+              <span>AIR QUALITY SHIELD</span>
+              <span>MUX CH X0</span>
+            </div>
+            <div class="tile-val" id="gasNum" style="font-size:1.35rem;">420 <span style="font-size:0.9rem;color:var(--text-muted);">PPM</span></div>
+            <div class="tile-foot" id="gasFoot" style="color: #10b981;">🍃 CLEAN AIR (SAFE)</div>
+          </div>
+        </div>
+
+        <!-- PHYSICS INTEGRATION: TEMPERATURE-COMPENSATED SPEED OF SOUND -->
+        <div class="physics-formula-card">
+          <div class="formula-meta">
+            <h3>📐 Acoustic Thermodynamics Physics</h3>
+            <p>Formula: v_sound = 331.4 + (0.606 × Ambient_Temp)</p>
+          </div>
+          <div class="formula-badge" id="soundSpeedBadge">
+            346.8 m/s
+          </div>
+        </div>
+
+        <!-- AMBIENT DAYLIGHT HORIZON BAR -->
+        <div class="glass-card" style="padding: 22px;">
+          <div class="card-head" style="margin-bottom: 8px;">
+            <div class="card-label">
+              <span>🌗</span> Ambient Light Horizon (LDR Optical Sensor)
+            </div>
+            <div class="badge-chip" id="headlightStatusChip">NIGHT BEACON AUTO</div>
+          </div>
+
+          <div class="sun-arc-box">
+            <span>🌑 NIGHT (BEACON ON)</span>
+            <span>TWILIGHT</span>
+            <span>DAYLIGHT ☀️</span>
+            <div class="sun-slider-orb" id="sunOrb">💡</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- OSCILLOSCOPE -->
+    <div class="scope-panel">
+      <div class="card-head" style="margin-bottom: 12px;">
+        <div class="card-label">
+          <span>📈</span> Real-Time Gait Telemetry (Obstacle Distance: Cyan // Threat: Rose // Air Quality: Amber)
+        </div>
+        <div class="badge-chip">CONTINUOUS MONITOR</div>
+      </div>
+      <canvas id="telemetryChart"></canvas>
+    </div>
+
+    <!-- CAREGIVER CONTROLS -->
+    <div class="cockpit-deck">
+      <div class="interactive-btn-group">
+        <button class="btn-action-primary" onclick="triggerHorn()">
+          <span>🔔</span> Locator Chime (Find Cane)
+        </button>
+
+        <button class="btn-action-amber" onclick="toggleHeadlight()">
+          <span>🔦</span> Toggle Safety Beacon
+        </button>
+
+        <button class="btn-tactile" onclick="toggleNavMode()">
+          <span>🧭</span> <span id="navModeBtnLabel">Assistance: HIGH SENSITIVITY</span>
+        </button>
+      </div>
+
+      <div class="sim-slider-row">
+        <label for="simDistSlider">SIMULATE DIST:</label>
+        <input type="range" class="range-input" id="simDistSlider" min="3" max="80" value="45" disabled>
+        <span id="simDistLabel" style="font-family:'Space Mono';font-size:0.75rem;min-width:45px">45cm</span>
+      </div>
+
+      <div class="switch-box">
+        <label class="toggle-ui">
+          <input type="checkbox" id="simModeToggle">
+          <span class="toggle-track"></span>
+        </label>
+        <span>SIMULATOR</span>
+      </div>
+
+      <div class="switch-box">
+        <label class="toggle-ui">
+          <input type="checkbox" id="audioToggle" checked>
+          <span class="toggle-track"></span>
+        </label>
+        <span>ACOUSTIC PINGS 🔊</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let audioCtx = null;
+    let audioActive = true;
+    let lastAlertTime = 0;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function synthSound(freq = 600, type = 'sine', duration = 0.08) {
+      if (!audioActive) return;
+      const ctx = getAudioCtx();
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch(e) {}
+    }
+
+    // Canvas Radar
+    const radarCanvas = document.getElementById('radarCanvas');
+    const rCtx = radarCanvas.getContext('2d');
+    let sweepAngle = 0;
+    let currentDistance = 45.0;
+
+    function drawRadar() {
+      const w = radarCanvas.width, h = radarCanvas.height;
+      const cx = w / 2, cy = h / 2;
+      rCtx.clearRect(0, 0, w, h);
+
+      [35, 75, 115].forEach((r, idx) => {
+        rCtx.beginPath(); rCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        rCtx.strokeStyle = idx === 0 ? 'rgba(239, 68, 68, 0.4)' : idx === 1 ? 'rgba(245, 158, 11, 0.4)' : 'rgba(2, 132, 199, 0.25)';
+        rCtx.lineWidth = 1; rCtx.setLineDash([4, 4]); rCtx.stroke(); rCtx.setLineDash([]);
+      });
+
+      rCtx.beginPath();
+      rCtx.moveTo(cx, 10); rCtx.lineTo(cx, h - 10);
+      rCtx.moveTo(10, cy); rCtx.lineTo(w - 10, cy);
+      rCtx.strokeStyle = 'rgba(2, 132, 199, 0.15)';
+      rCtx.lineWidth = 1;
+      rCtx.stroke();
+
+      sweepAngle = (sweepAngle + 0.035) % (Math.PI * 2);
+      rCtx.save();
+      rCtx.translate(cx, cy);
+      rCtx.rotate(sweepAngle);
+      const grad = rCtx.createRadialGradient(0, 0, 0, 0, 0, 115);
+      grad.addColorStop(0, 'rgba(6, 182, 212, 0.4)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.05)');
+      rCtx.beginPath(); rCtx.moveTo(0, 0); rCtx.arc(0, 0, 115, 0, 0.5); rCtx.closePath();
+      rCtx.fillStyle = grad; rCtx.fill();
+      rCtx.restore();
+
+      rCtx.beginPath(); rCtx.arc(cx, cy, 6, 0, Math.PI * 2);
+      rCtx.fillStyle = '#0284c7'; rCtx.fill();
+
+      if (currentDistance < 80.0) {
+        const radius = Math.min(115, Math.max(15, (currentDistance / 80.0) * 115));
+        rCtx.beginPath(); rCtx.arc(cx, cy - radius, 7, 0, Math.PI * 2);
+        rCtx.fillStyle = currentDistance < 10 ? '#ef4444' : currentDistance < 25 ? '#f59e0b' : '#10b981';
+        rCtx.shadowColor = rCtx.fillStyle; rCtx.shadowBlur = 14; rCtx.fill(); rCtx.shadowBlur = 0;
+      }
+
+      requestAnimationFrame(drawRadar);
+    }
+    drawRadar();
+
+    // Telemetry Chart
+    const chartCanvas = document.getElementById('telemetryChart');
+    const cCtx = chartCanvas.getContext('2d');
+    let historyPoints = [];
+
+    function resizeChart() {
+      chartCanvas.width = chartCanvas.parentElement.clientWidth - 48;
+      chartCanvas.height = 110;
+    }
+    window.addEventListener('resize', resizeChart);
+    resizeChart();
+
+    function drawChart() {
+      const w = chartCanvas.width, h = chartCanvas.height;
+      cCtx.clearRect(0, 0, w, h);
+
+      cCtx.strokeStyle = 'rgba(2, 132, 199, 0.08)'; cCtx.lineWidth = 1;
+      for (let y = 20; y < h; y += 30) {
+        cCtx.beginPath(); cCtx.moveTo(0, y); cCtx.lineTo(w, y); cCtx.stroke();
+      }
+
+      if (historyPoints.length > 1) {
+        // Distance (Cyan)
+        cCtx.beginPath(); cCtx.strokeStyle = '#0284c7'; cCtx.lineWidth = 2.5;
+        const step = w / 30;
+        historyPoints.forEach((pt, i) => {
+          const x = i * step;
+          const y = h - ((pt.d / 80) * (h - 20) + 10);
+          if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
+        });
+        cCtx.stroke();
+
+        // Threat (Rose)
+        cCtx.beginPath(); cCtx.strokeStyle = '#ef4444'; cCtx.lineWidth = 1.8; cCtx.setLineDash([3, 3]);
+        historyPoints.forEach((pt, i) => {
+          const x = i * step;
+          const y = h - ((pt.threat / 100) * (h - 20) + 10);
+          if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
+        });
+        cCtx.stroke(); cCtx.setLineDash([]);
+      }
+
+      requestAnimationFrame(drawChart);
+    }
+    drawChart();
+
+    // DOM Elements
+    const statusDot = document.getElementById('statusDot');
+    const connLabel = document.getElementById('connLabel');
+    const distNum = document.getElementById('distNum');
+    const distUnit = document.getElementById('distUnit');
+    const statusHero = document.getElementById('statusHero');
+    const navActionChip = document.getElementById('navActionChip');
+
+    const headlightCones = document.getElementById('headlightCones');
+    const beaconLed = document.getElementById('beaconLed');
+    const acousticRing = document.getElementById('acousticRing');
+    const userAssistLabel = document.getElementById('userAssistLabel');
+
+    const threatNum = document.getElementById('threatNum');
+    const threatBar = document.getElementById('threatBar');
+    const threatFoot = document.getElementById('threatFoot');
+
+    const ttiNum = document.getElementById('ttiNum');
+    const ttiFoot = document.getElementById('ttiFoot');
+
+    const dhtNum = document.getElementById('dhtNum');
+    const gasNum = document.getElementById('gasNum');
+    const gasFoot = document.getElementById('gasFoot');
+    const gasCard = document.getElementById('gasCard');
+    const soundSpeedBadge = document.getElementById('soundSpeedBadge');
+
+    const sunOrb = document.getElementById('sunOrb');
+    const headlightStatusChip = document.getElementById('headlightStatusChip');
+
+    const simModeToggle = document.getElementById('simModeToggle');
+    const simDistSlider = document.getElementById('simDistSlider');
+    const simDistLabel = document.getElementById('simDistLabel');
+    const audioToggle = document.getElementById('audioToggle');
+    const navModeBtnLabel = document.getElementById('navModeBtnLabel');
+
+    audioToggle.addEventListener('change', (e) => { audioActive = e.target.checked; });
+
+    // Actions
+    async function triggerHorn() {
+      synthSound(880, 'sine', 0.25);
+      await fetch('/api/command', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: 'HORN' })
+      });
+    }
+
+    async function toggleHeadlight() {
+      synthSound(520, 'square', 0.05);
+      await fetch('/api/command', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: 'HEADLIGHT_TOGGLE' })
+      });
+    }
+
+    let isHighSensitivity = true;
+    async function toggleNavMode() {
+      isHighSensitivity = !isHighSensitivity;
+      navModeBtnLabel.textContent = `Assistance: ${isHighSensitivity ? 'HIGH SENSITIVITY' : 'STANDARD'}`;
+      synthSound(isHighSensitivity ? 800 : 400, 'triangle', 0.1);
+      await fetch('/api/command', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: isHighSensitivity ? 'MODE_AUTO' : 'MODE_MANUAL' })
+      });
+    }
+
+    async function releasePort() {
+      await fetch('/api/release_port', { method: 'POST' });
+      connLabel.textContent = 'SYNCING CANE...';
+    }
+
+    // Simulation Handlers
+    simModeToggle.addEventListener('change', (e) => {
+      simDistSlider.disabled = !e.target.checked;
+      sendSim();
+    });
+    simDistSlider.addEventListener('input', (e) => {
+      simDistLabel.textContent = e.target.value + 'cm';
+      sendSim();
+    });
+    async function sendSim() {
+      await fetch('/api/simulate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_simulated: simModeToggle.checked, dist: simDistSlider.value, temp: 26.5 })
+      });
+    }
+
+    // Telemetry Sync
+    function syncTelemetry(data) {
+      if (data.history) historyPoints = data.history;
+
+      if (data.is_simulated) {
+        statusDot.className = 'status-dot warning'; connLabel.textContent = 'DEMO SIMULATION';
+      } else if (data.connected) {
+        statusDot.className = 'status-dot active'; connLabel.textContent = 'CANE ONLINE (' + data.port.replace('/dev/cu.', '') + ')';
+      } else {
+        statusDot.className = 'status-dot'; connLabel.textContent = data.error_msg ? 'PORT BUSY' : 'CONNECTING...';
+      }
+
+      currentDistance = data.dist;
+      if (data.dist >= 900) {
+        distNum.textContent = "> 80"; distUnit.textContent = "cm (Clear)";
+      } else {
+        distNum.textContent = data.dist.toFixed(1); distUnit.textContent = "cm";
+      }
+
+      threatNum.textContent = data.threat + '%';
+      threatBar.style.width = data.threat + '%';
+      if (data.threat > 70) {
+        threatNum.style.color = '#ef4444'; threatBar.style.backgroundColor = '#ef4444';
+        threatFoot.textContent = '🔴 IMMINENT HAZARD'; threatFoot.style.color = '#ef4444';
+      } else if (data.threat > 30) {
+        threatNum.style.color = '#f59e0b'; threatBar.style.backgroundColor = '#f59e0b';
+        threatFoot.textContent = '🟡 CAUTION NEARBY'; threatFoot.style.color = '#f59e0b';
+      } else {
+        threatNum.style.color = '#10b981'; threatBar.style.backgroundColor = '#10b981';
+        threatFoot.textContent = '🟢 SAFE PATH'; threatFoot.style.color = '#10b981';
+      }
+
+      if (data.tti < 5.0) {
+        ttiNum.textContent = data.tti.toFixed(1) + 's';
+        ttiFoot.textContent = '⚠️ BRAKE / STEP ASIDE'; ttiFoot.style.color = '#ef4444';
+      } else {
+        ttiNum.textContent = 'CLEAR';
+        ttiFoot.textContent = '⚡ AMPLE REACTION TIME'; ttiFoot.style.color = '#0284c7';
+      }
+
+      // Live Climate
+      dhtNum.innerHTML = `${data.temp.toFixed(1)}°C <span style="font-size:1rem;color:var(--text-muted);">${data.hum.toFixed(0)}%</span>`;
+
+      // Live Acoustic Physics Speed of Sound
+      soundSpeedBadge.textContent = `${data.soundSpeed.toFixed(1)} m/s`;
+
+      // Gas Hazard Sensor
+      gasNum.innerHTML = `${data.gas} <span style="font-size:0.85rem;color:var(--text-muted);">PPM</span>`;
+      if (data.gasHazard || data.gas > 2800) {
+        gasFoot.textContent = '⚠️ HAZARD GAS DETECTED!'; gasFoot.style.color = '#ef4444';
+        gasCard.style.borderColor = '#f87171'; gasCard.style.boxShadow = '0 0 20px rgba(239, 68, 68, 0.3)';
+      } else {
+        gasFoot.textContent = '🍃 CLEAN AIR (SAFE)'; gasFoot.style.color = '#10b981';
+        gasCard.style.borderColor = 'var(--glass-border)'; gasCard.style.boxShadow = 'none';
+      }
+
+      // Status Guidance & Audio
+      const now = Date.now();
+      navActionChip.textContent = data.guidance === 'COLLISION_IMMINENT' ? 'DANGER STOP' : data.guidance === 'OBSTACLE_NEAR' ? 'CAUTION NEAR' : data.guidance === 'GAS_HAZARD' ? 'GAS ALERT' : 'CLEAR WALK';
+
+      if (data.dist < 10.0) {
+        statusHero.className = 'badge-status-hero danger'; statusHero.textContent = 'IMMINENT HAZARD - STOP!';
+        userAssistLabel.textContent = 'VIBRATING: IMMEDIATE COLLISION RISK';
+        acousticRing.classList.add('pulsing');
+        if (now - lastAlertTime > 160) { synthSound(980, 'sawtooth', 0.08); lastAlertTime = now; }
+      } else if (data.dist < 25.0) {
+        statusHero.className = 'badge-status-hero caution'; statusHero.textContent = 'OBSTACLE AHEAD';
+        userAssistLabel.textContent = 'CHIRPING: OBSTACLE WITHIN 25 CM';
+        acousticRing.classList.remove('pulsing');
+        if (now - lastAlertTime > 400) { synthSound(700, 'triangle', 0.06); lastAlertTime = now; }
+      } else if (data.gasHazard) {
+        statusHero.className = 'badge-status-hero caution'; statusHero.textContent = 'TOXIC GAS / AIR HAZARD!';
+        userAssistLabel.textContent = 'AIR QUALITY HAZARD DETECTED';
+        acousticRing.classList.remove('pulsing');
+      } else {
+        statusHero.className = 'badge-status-hero'; statusHero.textContent = 'CLEAR PATH';
+        userAssistLabel.textContent = 'GUIDANCE: PATH CLEAR AHEAD';
+        acousticRing.classList.remove('pulsing');
+      }
+
+      // Night Beacon & LDR
+      const ldrClamped = Math.max(0, Math.min(4095, data.light));
+      sunOrb.style.transform = `translateX(${(ldrClamped / 4095) * 220}px)`;
+
+      if (data.beacon) {
+        headlightCones.classList.add('on');
+        beaconLed.classList.add('active');
+        headlightStatusChip.textContent = 'NIGHT BEACON ACTIVE';
+      } else {
+        headlightCones.classList.remove('on');
+        beaconLed.classList.remove('active');
+        headlightStatusChip.textContent = 'DAYLIGHT CRUISE';
+      }
+    }
+
+    const stream = new EventSource('/stream');
+    stream.onmessage = (e) => {
+      try { syncTelemetry(JSON.parse(e.data)); } catch(err) {}
+    };
+    stream.onerror = () => {
+      setTimeout(async () => {
+        try {
+          const res = await fetch('/api/telemetry');
+          syncTelemetry(await res.json());
+        } catch(e) {}
+      }, 500);
+    };
+  </script>
+</body>
+</html>
