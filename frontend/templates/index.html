@@ -250,7 +250,7 @@
       box-shadow: inset 0 2px 8px rgba(0,0,0,0.25); border: 1px solid rgba(255, 255, 255, 0.4); overflow: hidden;
     }
     .sun-slider-orb {
-      position: absolute; width: 40px; height: 38px; border-radius: 12px;
+      position: absolute; left: 6px; width: 40px; height: 38px; border-radius: 12px;
       background: white; border: 2px solid #0284c7; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
       display: flex; align-items: center; justify-content: center; font-size: 18px; color: #0284c7;
       transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -836,6 +836,16 @@
           if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
         });
         cCtx.stroke(); cCtx.setLineDash([]);
+
+        // Air Quality (Amber)
+        cCtx.beginPath(); cCtx.strokeStyle = '#f59e0b'; cCtx.lineWidth = 1.8;
+        historyPoints.forEach((pt, i) => {
+          const x = i * step;
+          const gasPct = pt.gas !== undefined ? pt.gas : 0;
+          const y = h - ((gasPct / 100) * (h - 20) + 10);
+          if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
+        });
+        cCtx.stroke();
       }
 
       requestAnimationFrame(drawChart);
@@ -1160,7 +1170,8 @@
 
       // Night Beacon & LDR
       const ldrClamped = Math.max(0, Math.min(4095, data.light));
-      sunOrb.style.transform = `translateX(${(ldrClamped / 4095) * 220}px)`;
+      const arcWidth = sunOrb.parentElement ? Math.max(120, sunOrb.parentElement.clientWidth - 54) : 220;
+      sunOrb.style.transform = `translateX(${(ldrClamped / 4095) * arcWidth}px)`;
 
       if (data.beacon) {
         headlightCones.classList.add('on');

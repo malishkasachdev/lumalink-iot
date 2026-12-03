@@ -1,5 +1,6 @@
 import time
 import json
+import math
 import threading
 import glob
 import os
@@ -64,11 +65,12 @@ def find_serial_port():
 
 def parse_telemetry_line(line):
     global telemetry, py_prev_dist, py_prev_time
-    if not line.startswith("TELEMETRY:"):
+    idx = line.find("TELEMETRY:")
+    if idx == -1:
         return
 
     try:
-        data = json.loads(line[len("TELEMETRY:"):].strip())
+        data = json.loads(line[idx + len("TELEMETRY:"):].strip())
         with telemetry_lock:
             if telemetry["is_simulated"]:
                 return
@@ -98,8 +100,6 @@ def parse_telemetry_line(line):
                 telemetry["tti"] = float(data.get("tti", 99.9))
 
             telemetry["threat"] = int(data.get("threat", 0))
-            telemetry["tti"] = float(data.get("tti", 99.9))
-            telemetry["vel"] = float(data.get("vel", 0.0))
             telemetry["light"] = int(data.get("light", 1000))
             telemetry["isDark"] = bool(data.get("isDark", False))
             telemetry["beacon"] = bool(data.get("beacon", False))
@@ -129,7 +129,6 @@ def parse_telemetry_line(line):
                 telemetry["attLoss"] = float(data.get("attLoss", 25.0))
                 telemetry["echoConf"] = int(data.get("echoConf", 95))
             else:
-                import math
                 t = telemetry["temp"]
                 h = telemetry["hum"]
                 d = min(telemetry["dist"], 120.0)
@@ -221,7 +220,6 @@ def send_command():
 
 @app.route('/api/simulate', methods=['POST'])
 def simulate():
-    import math
     data = request.json or {}
     with telemetry_lock:
         telemetry["is_simulated"] = data.get("is_simulated", False)
@@ -301,6 +299,14 @@ def simulate():
             telemetry["buzzer"] = False
 
         telemetry["last_updated"] = time.time()
+        telemetry["history"].append({
+            "t": round(time.time() % 1000, 1),
+            "d": min(80, telemetry["dist"]) if telemetry["dist"] < 900 else 80,
+            "threat": telemetry["threat"],
+            "gas": min(100, int((telemetry["gas"] / 4095.0) * 100))
+        })
+        if len(telemetry["history"]) > 30:
+            telemetry["history"].pop(0)
     return jsonify({"success": True, "telemetry": telemetry})
 
 @app.route('/api/release_port', methods=['POST'])
