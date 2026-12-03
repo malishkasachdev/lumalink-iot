@@ -126,12 +126,19 @@ arduino-cli upload -p /dev/cu.usbserial-0001 --fqbn esp32:esp32:esp32 firmware/L
 ```
 
 ### 3. Launching the Caregiver Portal
-Run the automated launcher script:
+**macOS / Linux:**
 ```bash
 chmod +x run.sh
 ./run.sh
 ```
-This automatically configures the Python virtual environment, establishes the high-speed 115200 baud serial bridge, launches the web server, and opens **`http://localhost:5050`** in your default browser.
+
+**Windows (Double-click `run.bat` or run in Command Prompt):**
+```bat
+run.bat
+```
+*(If Windows does not show a `COM` port when plugging in the ESP32, install the **Silicon Labs CP210x Universal Windows Driver**).*
+
+This automatically configures the Python virtual environment, establishes the high-speed 115200 baud serial bridge (auto-detecting `COM*`, `/dev/cu.*`, or `/dev/ttyUSB*`), launches the web server, and opens **`http://localhost:5050`** in your default browser.
 
 ---
 

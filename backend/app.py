@@ -7,6 +7,7 @@ import os
 from flask import Flask, render_template, Response, jsonify, request
 from flask_cors import CORS
 import serial
+import serial.tools.list_ports
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, '..', 'frontend', 'templates')
@@ -60,8 +61,31 @@ py_prev_dist = 999.0
 py_prev_time = time.time()
 
 def find_serial_port():
-    ports = glob.glob('/dev/cu.usbserial*') + glob.glob('/dev/cu.SLAB_USBtoUART*') + glob.glob('/dev/cu.wchusbserial*')
-    return ports[0] if ports else '/dev/cu.usbserial-0001'
+    env_port = os.environ.get("LUMINA_SERIAL_PORT")
+    if env_port:
+        return env_port
+
+    # Cross-platform USB-UART discovery (Windows COM*, macOS /dev/cu.*, Linux /dev/ttyUSB*)
+    usb_keywords = ("cp210", "ch340", "ch341", "ftdi", "silicon labs", "uart", "usb")
+    candidates = []
+    for p in serial.tools.list_ports.comports():
+        dev = p.device or ""
+        desc = (p.description or "").lower()
+        hwid = (p.hwid or "").lower()
+        if "bluetooth" in dev.lower() or "bluetooth" in desc or "debug-console" in dev.lower():
+            continue
+        if any(k in desc for k in usb_keywords) or "usb" in hwid or "usbserial" in dev.lower() or "ttyusb" in dev.lower() or "ttyacm" in dev.lower():
+            candidates.append(dev)
+
+    if candidates:
+        return candidates[0]
+
+    # macOS / Linux glob fallback
+    ports = glob.glob('/dev/cu.usbserial*') + glob.glob('/dev/cu.SLAB_USBtoUART*') + glob.glob('/dev/cu.wchusbserial*') + glob.glob('/dev/ttyUSB*') + glob.glob('/dev/ttyACM*')
+    if ports:
+        return ports[0]
+
+    return 'COM3' if os.name == 'nt' else '/dev/cu.usbserial-0001'
 
 def parse_telemetry_line(line):
     global telemetry, py_prev_dist, py_prev_time
@@ -313,7 +337,8 @@ def simulate():
 def release_port():
     import subprocess
     try:
-        subprocess.run(["pkill", "-f", "serial-monitor"], check=False)
+        if os.name != 'nt':
+            subprocess.run(["pkill", "-f", "serial-monitor"], check=False)
         time.sleep(0.5)
         return jsonify({"success": True})
     except Exception as e:
